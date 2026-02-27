@@ -2,84 +2,6 @@
 set -euo pipefail
 
 # task list
-# tasks=(
-#   dexart_bucket
-#   dexart_faucet
-#   dexart_laptop
-#   dexart_toilet
-#   # add task names
-# )
-
-# tasks=(
-#   adroit_door
-#   adroit_hammer
-#   adroit_pen
-# )
-
-# tasks=(
-#   dexart_bucket
-#   dexart_faucet
-#   dexart_laptop
-#   dexart_toilet
-# )
-
-# metaworld
-# tasks=(
-#   metaworld_assembly
-#   metaworld_basketball
-#   metaworld_bin-picking
-#   metaworld_box-close
-#   metaworld_button-press-topdown-wall
-#   metaworld_button-press-topdown
-#   metaworld_button-press-wall
-#   metaworld_button-press
-#   metaworld_coffee-button
-#   metaworld_coffee-pull
-#   metaworld_coffee-push
-#   metaworld_dial-turn
-#   metaworld_disassemble
-#   metaworld_door-close
-#   metaworld_door-lock
-#   metaworld_door-open
-#   metaworld_door-unlock
-#   metaworld_drawer-close
-#   metaworld_drawer-open
-#   metaworld_faucet-close
-#   metaworld_faucet-open
-#   metaworld_hammer
-#   metaworld_hand-insert
-#   metaworld_handle-press
-#   metaworld_handle-pull-side
-#   metaworld_handle-pull
-#   metaworld_lever-pull
-#   metaworld_peg-insert-side
-#   metaworld_peg-unplug-side
-#   metaworld_pick-out-of-hole
-#   metaworld_pick-place-wall
-#   metaworld_pick-place
-#   metaworld_plate-slide-back-side
-#   metaworld_plate-slide-back
-#   metaworld_plate-slide-side
-#   metaworld_plate-slide
-#   metaworld_push-wall
-#   metaworld_push
-#   metaworld_reach-wall
-#   metaworld_reach
-#   metaworld_shelf-place
-#   metaworld_soccer
-#   metaworld_stick-pull
-#   metaworld_stick-push
-#   metaworld_sweep-into
-#   metaworld_sweep
-#   metaworld_window-close
-#   metaworld_window-open
-# )
-
-# tasks=(
-#   bidex_over
-# )
-
-
 tasks=(
   dexart_bucket
   dexart_faucet
@@ -87,22 +9,19 @@ tasks=(
   dexart_toilet
 )
 
-
-
 # additional info
-info="v2.2.8-dptv2_transfe_woadroit_addself_4_512_epi10"
+info="v2.2.8-sat-transfer"
 # gpu ids
 gpu_device_ids=(0 1 2 3)
-# gpu_device_ids=(0 1 2)
-# alg_name="meanflow"
-alg_name="dptv2"
+alg_name="sat"
 
 num_tasks=${#tasks[@]}
 num_gpus=${#gpu_device_ids[@]}
 
 
-# copy template
+# copy template to avoid issues with modifying the script while it's running
 timestamp=$(date +%Y%m%d%H%M%S)
+mkdir -p scripts/temp
 temp_script="scripts/temp/train_transfer_policy_temp_${timestamp}.sh"
 
 if [ -f "scripts/train_transfer_policy.sh" ]; then
@@ -113,24 +32,12 @@ else
   exit 1
 fi
 
-# === Start clash proxy in background ===
-(
-  cd /aiarena/gpfs/tools || exit 1
-  ./clash-linux-amd64 -d . &
-)
-# Give clash a moment to start (optional)
-sleep 0.1
-
 echo "total tasks ${num_tasks}, total gpus ${num_gpus}, polling allocation"
 
 # start thread for every gpu
 for gpu_idx in "${!gpu_device_ids[@]}"; do
   gpu_id=${gpu_device_ids[gpu_idx]}
   (
-    # Export proxy variables for this subprocess
-    export http_proxy="http://127.0.0.1:7890"
-    export https_proxy="http://127.0.0.1:7890"
-
     echo "[GPU ${gpu_id}] subprocess started, task indexing"
     for (( i = gpu_idx; i < num_tasks; i += num_gpus )); do
       task=${tasks[i]}

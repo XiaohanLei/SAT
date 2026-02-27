@@ -1,5 +1,5 @@
 # Examples:
-# bash scripts/train_transfer_policy.sh dptv2 adroit_hammer 0322 0 0
+# bash scripts/train_transfer_policy.sh sat adroit_hammer 0322 0 0
 
 
 DEBUG=False
@@ -11,7 +11,7 @@ config_name=${alg_name}
 addition_info=${3}
 seed=${4}
 exp_name=${task_name}-${alg_name}-${addition_info}
-run_dir="/aiarena/gpfs/vla/3D-Diffusion-Policy/outputs/${exp_name}_seed${seed}"
+run_dir="outputs/${exp_name}_seed${seed}"
 
 
 # gpu_id=$(bash scripts/find_gpu.sh)
@@ -25,15 +25,11 @@ if [ $DEBUG = True ]; then
     # eval_episodes=""
     # wandb_mode=online
     echo -e "\033[33mDebug mode!\033[0m"
-    echo -e "\033[33mDebug mode!\033[0m"
-    echo -e "\033[33mDebug mode!\033[0m"
 else
     wandb_mode=online
     eval_episodes=""
     echo -e "\033[33mTrain mode\033[0m"
 fi
-
-cd 3D-Diffusion-Policy
 
 # wandb tags
 tags_json=$(printf '["%s","%s","%s"]' "$alg_name" "$task_name" "$addition_info")
@@ -41,8 +37,10 @@ tags_json=$(printf '["%s","%s","%s"]' "$alg_name" "$task_name" "$addition_info")
 export HYDRA_FULL_ERROR=1 
 export CUDA_VISIBLE_DEVICES=${gpu_id}
 export SDL_AUDIODRIVER=dummy
-export PYTHONPATH=/aiarena/gpfs/vla/3D-Diffusion-Policy/third_party/dexart-release:$PYTHONPATH 
-# export PYTHONPATH=/aiarena/gpfs/vla/3D-Diffusion-Policy/third_party/DexterousHands:$PYTHONPATH 
+
+# Set PYTHONPATH to include the current directory
+export PYTHONPATH=$PYTHONPATH:$(pwd)
+
 python train_transfer.py --config-name=${config_name}.yaml \
                             task=${task_name} \
                             hydra.run.dir=${run_dir} \
@@ -52,14 +50,9 @@ python train_transfer.py --config-name=${config_name}.yaml \
                             exp_name=${exp_name} \
                             logging.mode=${wandb_mode} \
                             checkpoint.save_ckpt=${save_ckpt} \
-                            logging.project="generative_method_workspace" \
+                            logging.project="sat_workspace" \
                             logging.tags="$tags_json" \
                             logging.name=${exp_name} \
                             ${eval_episodes} \
                             policy.num_inference_steps=5 \
                             task.dataset.max_train_episodes=10
-
-
-
-
-                                
